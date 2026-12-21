@@ -69,6 +69,7 @@
     }
 
     input:focus { border-color: var(--gold); }
+    input:disabled { opacity: 0.75; background: #f2efe7; }
 
     button {
       width: 100%;
@@ -131,14 +132,13 @@
     const PARTICIPANTES = ["Sara", "Sofía", "Laura", "Eliam", "Rous", "Ana"];
 
     // Cambia esta palabra/número una vez antes de subirlo y no lo cambies después.
-    // Mientras sea igual, TODOS verán siempre exactamente el mismo sorteo.
     const SEMILLA_FIJA = "NAVIDAD-2026-SACL";
+    const CLAVE_RECLAMO = "tombola_reclamada_v1";
 
     function normalizar(texto) {
       return texto.trim().toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
     }
 
-    // Generador pseudoaleatorio determinista (a partir de SEMILLA_FIJA)
     function crearGenerador(semillaTexto) {
       let h = 1779033703 ^ semillaTexto.length;
       for (let i = 0; i < semillaTexto.length; i++) {
@@ -153,7 +153,6 @@
       };
     }
 
-    // Calcula el intercambio UNA sola vez de forma fija (nadie se saca a sí mismo)
     function obtenerMapaFijo() {
       const rand = crearGenerador(SEMILLA_FIJA);
       const receptores = [...PARTICIPANTES];
@@ -183,6 +182,13 @@
     const resultLabel = document.getElementById("resultLabel");
     const resultName = document.getElementById("resultName");
 
+    const reclamado = localStorage.getItem(CLAVE_RECLAMO);
+    if (reclamado && MAPA_SORTEO[reclamado]) {
+      input.value = reclamado.charAt(0).toUpperCase() + reclamado.slice(1);
+      input.disabled = true;
+      btn.textContent = "Ver mi asignación";
+    }
+
     btn.addEventListener("click", () => {
       const clave = normalizar(input.value);
       errorMsg.textContent = "";
@@ -198,6 +204,17 @@
         errorMsg.textContent = "Nombre no encontrado. Usa: Sara, Sofía, Laura, Eliam, Rous o Ana.";
         return;
       }
+
+      const nombreBloqueado = localStorage.getItem(CLAVE_RECLAMO);
+      if (nombreBloqueado && nombreBloqueado !== clave) {
+        resultBox.classList.remove("is-visible");
+        errorMsg.textContent = "En este dispositivo ya se consultó otro participante.";
+        return;
+      }
+
+      localStorage.setItem(CLAVE_RECLAMO, clave);
+      input.disabled = true;
+      btn.textContent = "Ver mi asignación";
 
       btn.disabled = true;
       resultBox.classList.add("is-visible");
