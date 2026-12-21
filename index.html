@@ -56,7 +56,7 @@
     h1 { margin: 0 0 0.4rem; font-size: 1.6rem; color: var(--crimson); }
     .subtitle { margin: 0 0 1.25rem; font-size: 0.94rem; color: var(--muted); }
 
-    input[type="text"] {
+    input[type="text"], input[type="password"] {
       width: 100%;
       padding: 0.9rem 1rem;
       border: 2px solid var(--border);
@@ -68,7 +68,7 @@
       outline: none;
     }
 
-    input[type="text"]:focus { border-color: var(--gold); }
+    input:focus { border-color: var(--gold); }
 
     button {
       width: 100%;
@@ -86,15 +86,13 @@
     button:hover { background: var(--gold-dark); }
     button:disabled { opacity: 0.65; cursor: wait; }
 
-    .secondary-btn {
-      background: #eef6f1;
-      color: var(--pine);
-      border: 1px solid rgba(31, 92, 67, 0.25);
-      font-size: 0.9rem;
-      padding: 0.7rem;
+    .error {
+      min-height: 1.2rem;
+      margin-top: 0.65rem;
+      font-size: 0.88rem;
+      color: var(--crimson);
+      font-weight: 600;
     }
-
-    .error { min-height: 1.2rem; margin-top: 0.65rem; font-size: 0.88rem; color: var(--crimson); font-weight: 600; }
 
     .result-box {
       display: none;
@@ -109,27 +107,48 @@
     .result-label { font-size: 0.85rem; color: var(--muted); margin-bottom: 0.3rem; }
     .result-name { font-size: 1.7rem; font-weight: 800; color: var(--pine); }
 
-    .links-box {
+    .host-panel {
       display: none;
-      margin-top: 1rem;
+      margin-top: 1.4rem;
+      padding-top: 1.1rem;
+      border-top: 1px dashed var(--border);
       text-align: left;
-      font-size: 0.82rem;
-      background: #f8f6f0;
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 0.8rem;
-      word-break: break-all;
     }
 
-    .links-box.is-visible { display: block; }
-    .links-box p { margin: 0.45rem 0; }
+    .host-panel.is-visible { display: block; }
+    .host-panel h2 { margin: 0 0 0.5rem; font-size: 1rem; color: var(--pine); }
+    .host-note { font-size: 0.82rem; color: var(--muted); margin: 0 0 0.75rem; }
+
+    .copy-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.6rem;
+      padding: 0.55rem 0.7rem;
+      margin-top: 0.45rem;
+      background: #f8f6f0;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      font-size: 0.9rem;
+    }
+
+    .copy-btn {
+      width: auto;
+      margin: 0;
+      padding: 0.45rem 0.75rem;
+      font-size: 0.82rem;
+      background: var(--pine);
+      color: #fffdf9;
+    }
+
+    .copy-btn:hover { background: #164431; }
   </style>
 </head>
 <body>
   <main class="card">
     <div class="icons">❄️🎄❄️</div>
     <h1>Intercambio Navideño</h1>
-    <p id="subtitle" class="subtitle">Escribe tu nombre para girar la tómbola y descubrir a quién te tocó.</p>
+    <p class="subtitle">Escribe tu nombre para girar la tómbola y descubrir a quién te tocó.</p>
 
     <div id="participantView">
       <input id="nombreInput" type="text" placeholder="TU NOMBRE..." autocomplete="off" />
@@ -141,14 +160,24 @@
       </div>
     </div>
 
-    <button id="btnGenerarLinks" class="secondary-btn" type="button">
-      Generar enlaces secretos (sin verlos)
-    </button>
-    <div id="linksBox" class="links-box"></div>
+    <!-- Panel de organizadora: solo se habilita si el nombre es Sara y coincide el PIN -->
+    <section id="hostPanel" class="host-panel" aria-label="Panel de organizadora">
+      <h2>Panel de Sara (enlaces secretos)</h2>
+      <p class="host-note">Copia cada enlace directo para WhatsApp sin necesidad de leer a quién le toca.</p>
+      <div id="pinGate">
+        <input id="pinInput" type="password" placeholder="PIN de organizadora (ej. 2026)" autocomplete="off" />
+        <button id="btnUnlock" type="button">Generar enlaces secretos</button>
+        <div id="hostMsg" class="error"></div>
+      </div>
+      <div id="linksList"></div>
+    </section>
   </main>
 
   <script>
     const PARTICIPANTES = ["Sara", "Sofía", "Laura", "Eliam", "Rous", "Ana"];
+    const ORGANIZADORA = "sara";
+    // SHA-256 de "2026" (cámbialo si quieres otro PIN)
+    const PIN_SHA256 = "c775e7b757ede630cd0aa1113bd102661ab38829ca52a6422ab782862f268646";
 
     function normalizar(texto) {
       return texto.trim().toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
@@ -160,7 +189,12 @@
       return buf[0] % max;
     }
 
-    // Genera un derangement (nadie se saca a sí mismo)
+    async function sha256Hex(texto) {
+      const data = new TextEncoder().encode(texto);
+      const digest = await crypto.subtle.digest("SHA-256", data);
+      return [...new Uint8Array(digest)].map(b => b.toString(16).padStart(2, "0")).join("");
+    }
+
     function generarAsignacionesAleatorias(lista) {
       const receptores = [...lista];
       let valido = false;
@@ -204,8 +238,11 @@
     const resultBox = document.getElementById("resultBox");
     const resultLabel = document.getElementById("resultLabel");
     const resultName = document.getElementById("resultName");
-    const btnGenerarLinks = document.getElementById("btnGenerarLinks");
-    const linksBox = document.getElementById("linksBox");
+    const hostPanel = document.getElementById("hostPanel");
+    const pinInput = document.getElementById("pinInput");
+    const btnUnlock = document.getElementById("btnUnlock");
+    const hostMsg = document.getElementById("hostMsg");
+    const linksList = document.getElementById("linksList");
 
     let asignacionFija = null;
     if (tokenParam) {
@@ -216,9 +253,17 @@
       }
     }
 
+    function actualizarVisibilidadOrganizadora() {
+      const esSara = normalizar(input.value) === ORGANIZADORA && !asignacionFija;
+      hostPanel.classList.toggle("is-visible", esSara);
+    }
+
+    input.addEventListener("input", actualizarVisibilidadOrganizadora);
+
     btnGirar.addEventListener("click", () => {
       const clave = normalizar(input.value);
       errorMsg.textContent = "";
+      actualizarVisibilidadOrganizadora();
 
       if (!clave) {
         errorMsg.textContent = "Por favor escribe tu nombre.";
@@ -259,17 +304,46 @@
       }, 90);
     });
 
-    btnGenerarLinks.addEventListener("click", () => {
+    btnUnlock.addEventListener("click", async () => {
+      hostMsg.textContent = "";
+      if (normalizar(input.value) !== ORGANIZADORA) {
+        hostMsg.textContent = "Solo Sara puede generar enlaces.";
+        return;
+      }
+
+      const hash = await sha256Hex(pinInput.value.trim());
+      if (hash !== PIN_SHA256) {
+        hostMsg.textContent = "PIN incorrecto.";
+        return;
+      }
+
       const mapa = generarAsignacionesAleatorias(PARTICIPANTES);
       const baseUrl = `${window.location.origin}${window.location.pathname}`;
+      linksList.innerHTML = "";
 
-      linksBox.innerHTML = PARTICIPANTES.map(persona => {
+      PARTICIPANTES.forEach(persona => {
         const token = codificarToken({ de: persona, para: mapa[normalizar(persona)] });
         const url = `${baseUrl}?t=${encodeURIComponent(token)}`;
-        return `<p><strong>${persona}:</strong> <a href="${url}" target="_blank" rel="noopener">Abrir link</a></p>`;
-      }).join("");
 
-      linksBox.classList.add("is-visible");
+        const row = document.createElement("div");
+        row.className = "copy-row";
+
+        const label = document.createElement("span");
+        label.textContent = `Enlace para ${persona}`;
+
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "copy-btn";
+        btn.textContent = "Copiar";
+        btn.addEventListener("click", async () => {
+          await navigator.clipboard.writeText(url);
+          btn.textContent = "Copiado";
+          setTimeout(() => { btn.textContent = "Copiar"; }, 1800);
+        });
+
+        row.append(label, btn);
+        linksList.appendChild(row);
+      });
     });
   </script>
 </body>
