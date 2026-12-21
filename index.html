@@ -86,6 +86,15 @@
     button:hover { background: var(--gold-dark); }
     button:disabled { opacity: 0.65; cursor: wait; }
 
+    .ghost-btn {
+      background: #eef6f1;
+      color: var(--pine);
+      border: 1px solid rgba(31, 92, 67, 0.25);
+      font-size: 0.9rem;
+      padding: 0.65rem 0.9rem;
+      margin-top: 0.6rem;
+    }
+
     .error {
       min-height: 1.2rem;
       margin-top: 0.65rem;
@@ -106,6 +115,7 @@
     .result-box.is-visible { display: block; }
     .result-label { font-size: 0.85rem; color: var(--muted); margin-bottom: 0.3rem; }
     .result-name { font-size: 1.7rem; font-weight: 800; color: var(--pine); }
+    .result-meta { font-size: 0.78rem; color: var(--muted); margin-top: 0.45rem; }
 
     .host-panel {
       display: none;
@@ -153,10 +163,14 @@
     <div id="participantView">
       <input id="nombreInput" type="text" placeholder="TU NOMBRE..." autocomplete="off" />
       <button id="btnGirar" type="button">Girar tómbola</button>
+      <button id="btnVerGuardado" class="ghost-btn" type="button" style="display:none;">
+        Ver otra vez a quién me tocó
+      </button>
       <div id="errorMsg" class="error"></div>
       <div id="resultBox" class="result-box">
         <div id="resultLabel" class="result-label">Te toca regalarle a:</div>
         <div id="resultName" class="result-name">---</div>
+        <div id="resultMeta" class="result-meta"></div>
       </div>
     </div>
 
@@ -175,9 +189,8 @@
   <script>
     const PARTICIPANTES = ["Sara", "Sofía", "Laura", "Eliam", "Rous", "Ana"];
     const ORGANIZADORA = "sara";
-    
-    const PIN_SHA256 = "d512f8d2fc67c6a92e78fe05060fc519e7c24a8458732a4f524c788390f07450";
-    
+    const PIN_ESPERADO = "sacl";
+
     function normalizar(texto) {
       return texto.trim().toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
     }
@@ -186,13 +199,6 @@
       const buf = new Uint32Array(1);
       crypto.getRandomValues(buf);
       return buf[0] % max;
-    }
-
-    async function sha256Hex(texto) {
-      if (!window.crypto || !window.crypto.subtle) return null;
-      const data = new TextEncoder().encode(texto);
-      const digest = await crypto.subtle.digest("SHA-256", data);
-      return [...new Uint8Array(digest)].map(b => b.toString(16).padStart(2, "0")).join("");
     }
 
     function generarAsignacionesAleatorias(lista) {
@@ -234,10 +240,12 @@
 
     const input = document.getElementById("nombreInput");
     const btnGirar = document.getElementById("btnGirar");
+    const btnVerGuardado = document.getElementById("btnVerGuardado");
     const errorMsg = document.getElementById("errorMsg");
     const resultBox = document.getElementById("resultBox");
     const resultLabel = document.getElementById("resultLabel");
     const resultName = document.getElementById("resultName");
+    const resultMeta = document.getElementById("resultMeta");
     const hostPanel = document.getElementById("hostPanel");
     const pinInput = document.getElementById("pinInput");
     const btnUnlock = document.getElementById("btnUnlock");
@@ -256,18 +264,70 @@
       }
     }
 
+    function claveGuardadaPara(personaNorm) {
+      return `sorteo_intercambio_${personaNorm}`;
+    }
+
+    function obtenerGuardadoActual() {
+      const personaNorm = asignacionFija?.de
+        ? normalizar(asignacionFija.de)
+        : normalizar(input.value);
+
+      if (tokenParam) {
+        const porToken = localStorage.getItem(`sorteo_fijo_${tokenParam}`);
+        if (porToken) return { para: porToken, de: asignacionFija?.de || input.value };
+      }
+      if (personaNorm) {
+        const porPersona = localStorage.getItem(claveGuardadaPara(personaNorm));
+        if (porPersona) return { para: porPersona, de: input.value };
+      }
+      return null;
+    }
+
+    function refrescarBotonGuardado() {
+      const guardado = obtenerGuardadoActual();
+      btnVerGuardado.style.display = guardado ? "block" : "none";
+    }
+
+    function mostrarDirecto(asignado, origenTexto) {
+      resultBox.classList.add("is-visible");
+      resultLabel.textContent = "Te toca regalarle a:";
+      resultName.textContent = asignado;
+      resultMeta.textContent = origenTexto;
+      refrescarBotonGuardado();
+    }
+
     function actualizarVisibilidadOrganizadora() {
       const esSara = normalizar(input.value) === ORGANIZADORA && !asignacionFija;
       hostPanel.classList.toggle("is-visible", esSara);
+      refrescarBotonGuardado();
     }
 
     actualizarVisibilidadOrganizadora();
+
+    // Si ya había un resultado guardado para este enlace o nombre, lo dejamos disponible al instante
+    const previo = obtenerGuardadoActual();
+    if (previo && tokenParam) {
+      mostrarDirecto(previo.para, "Asignación guardada en este dispositivo.");
+    }
+
     input.addEventListener("input", actualizarVisibilidadOrganizadora);
+
+    btnVerGuardado.addEventListener("click", () => {
+      errorMsg.textContent = "";
+      const guardado = obtenerGuardadoActual();
+      if (!guardado) {
+        errorMsg.textContent = "No hay una asignación guardada para ese nombre en este dispositivo.";
+        return;
+      }
+      mostrarDirecto(guardado.para, "Consulta guardada (no se volvió a sortear).");
+    });
 
     function animarResultado(asignado) {
       btnGirar.disabled = true;
       resultBox.classList.add("is-visible");
       resultLabel.textContent = "Girando la tómbola...";
+      resultMeta.textContent = "";
 
       let vueltas = 0;
       const intervalo = setInterval(() => {
@@ -277,7 +337,9 @@
           clearInterval(intervalo);
           resultLabel.textContent = "Te toca regalarle a:";
           resultName.textContent = asignado;
+          resultMeta.textContent = "Guardado en este dispositivo para volver a consultarlo.";
           btnGirar.disabled = false;
+          refrescarBotonGuardado();
         }
       }, 90);
     }
@@ -293,6 +355,11 @@
       }
 
       if (!asignacionFija || !asignacionFija.de || !asignacionFija.para) {
+        const guardado = obtenerGuardadoActual();
+        if (guardado) {
+          mostrarDirecto(guardado.para, "Consulta guardada en este dispositivo.");
+          return;
+        }
         errorMsg.textContent = "Este sorteo usa enlaces fijos: pide a Sara tu enlace personal (?t=...).";
         return;
       }
@@ -303,27 +370,24 @@
       }
 
       const storageKey = `sorteo_fijo_${tokenParam}`;
-      const guardado = localStorage.getItem(storageKey);
+      const guardado = localStorage.getItem(storageKey) || localStorage.getItem(claveGuardadaPara(clave));
       const asignado = guardado || asignacionFija.para;
+
       localStorage.setItem(storageKey, asignado);
+      localStorage.setItem(claveGuardadaPara(clave), asignado);
 
       animarResultado(asignado);
     });
 
-    btnUnlock.addEventListener("click", async () => {
+    btnUnlock.addEventListener("click", () => {
       hostMsg.textContent = "";
       if (normalizar(input.value) !== ORGANIZADORA) {
         hostMsg.textContent = "Solo Sara puede generar enlaces.";
         return;
       }
 
-      const pinLimpio = pinInput.value.trim();
-      const hash = await sha256Hex(pinLimpio);
-      if (!hash) {
-        hostMsg.textContent = "Abre la página en HTTPS (GitHub Pages) para validar el PIN.";
-        return;
-      }
-      if (hash !== PIN_SHA256) {
+      const pinLimpio = pinInput.value.trim().toLowerCase();
+      if (pinLimpio !== PIN_ESPERADO) {
         hostMsg.textContent = "PIN incorrecto.";
         return;
       }
