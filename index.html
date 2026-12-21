@@ -3,44 +3,44 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Sorteo navideño · 6 personas</title>
+  <title>Intercambio Navideño</title>
   <style>
     :root {
-      --bg: #f6f4ef;
+      --bg: #0f2c1f;
+      --bg-glow: #18422f;
       --card: #fffdf9;
       --ink: #1e2923;
       --muted: #5c6b62;
+      --crimson: #b52b35;
+      --gold: #f0b93d;
+      --gold-dark: #d99f1c;
       --pine: #1f5c43;
-      --pine-dark: #164431;
-      --crimson: #a83238;
-      --gold: #c99a3e;
       --border: #e4dccb;
-      --winner-bg: #eef6f1;
     }
 
     * { box-sizing: border-box; }
 
     body {
       font-family: system-ui, -apple-system, sans-serif;
-      background:
-        radial-gradient(circle at top right, rgba(201, 154, 62, 0.14), transparent 36%),
-        radial-gradient(circle at top left, rgba(31, 92, 67, 0.11), transparent 40%),
-        var(--bg);
+      background: radial-gradient(circle at top, var(--bg-glow) 0%, var(--bg) 65%);
       color: var(--ink);
       margin: 0;
-      padding: 2rem 1rem;
       min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 1.5rem 1rem;
     }
 
     .card {
-      position: relative;
-      max-width: 640px;
-      margin: 0 auto;
+      width: 100%;
+      max-width: 420px;
       background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 16px;
-      padding: 1.75rem 1.5rem;
-      box-shadow: 0 12px 32px rgba(22, 68, 49, 0.08);
+      border-radius: 22px;
+      padding: 2rem 1.5rem 1.75rem;
+      text-align: center;
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.35);
+      position: relative;
       overflow: hidden;
     }
 
@@ -48,220 +48,228 @@
       content: "";
       position: absolute;
       inset: 0 0 auto 0;
-      height: 5px;
+      height: 6px;
       background: linear-gradient(90deg, var(--pine), var(--gold), var(--crimson), var(--gold), var(--pine));
     }
 
-    h1 {
-      margin: 0.25rem 0 0.35rem;
-      font-size: 1.45rem;
-      letter-spacing: -0.01em;
-      color: var(--pine-dark);
-    }
+    .icons { font-size: 2rem; letter-spacing: 0.3rem; margin-bottom: 0.5rem; }
+    h1 { margin: 0 0 0.4rem; font-size: 1.6rem; color: var(--crimson); }
+    .subtitle { margin: 0 0 1.25rem; font-size: 0.94rem; color: var(--muted); }
 
-    .note {
-      color: var(--muted);
-      font-size: 0.9rem;
-      margin: 0 0 1.1rem;
-    }
-
-    label {
-      display: block;
-      font-size: 0.9rem;
-      font-weight: 600;
-      color: var(--pine-dark);
-    }
-
-    textarea {
+    input[type="text"] {
       width: 100%;
-      min-height: 145px;
-      margin-top: 0.5rem;
-      padding: 0.8rem 0.9rem;
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      background: #fcfbf7;
+      padding: 0.9rem 1rem;
+      border: 2px solid var(--border);
+      border-radius: 12px;
+      font-size: 1rem;
+      text-align: center;
       color: var(--ink);
-      font-size: 0.92rem;
-      line-height: 1.45;
-      resize: vertical;
+      background: #fcfbf7;
+      outline: none;
     }
 
-    textarea:focus {
-      outline: 2px solid rgba(201, 154, 62, 0.45);
-      border-color: var(--gold);
-    }
-
-    #output {
-      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-      font-size: 0.84rem;
-      background: #f8f6f0;
-    }
-
-    .winner-banner {
-      display: none;
-      margin-top: 1rem;
-      padding: 0.75rem 1rem;
-      border-radius: 10px;
-      background: var(--winner-bg);
-      border: 1px solid rgba(31, 92, 67, 0.22);
-      border-left: 4px solid var(--gold);
-      color: var(--pine-dark);
-      font-weight: 600;
-    }
-
-    .winner-banner.is-visible { display: block; }
-
-    .row {
-      display: flex;
-      gap: 0.6rem;
-      flex-wrap: wrap;
-      margin-top: 0.85rem;
-    }
+    input[type="text"]:focus { border-color: var(--gold); }
 
     button {
-      flex: 1 1 180px;
-      padding: 0.7rem 1rem;
-      border-radius: 10px;
-      border: 1px solid transparent;
-      font-weight: 600;
-      font-size: 0.92rem;
+      width: 100%;
+      margin-top: 0.85rem;
+      padding: 0.9rem 1rem;
+      border: none;
+      border-radius: 12px;
+      background: var(--gold);
+      color: #2b2106;
+      font-size: 1.02rem;
+      font-weight: 700;
       cursor: pointer;
-      transition: transform 0.12s ease, background-color 0.15s ease;
     }
 
-    button:active { transform: scale(0.99); }
+    button:hover { background: var(--gold-dark); }
+    button:disabled { opacity: 0.65; cursor: wait; }
 
-    #btnSortear {
-      background: var(--pine);
-      color: #fffdf9;
-    }
-
-    #btnSortear:hover { background: var(--pine-dark); }
-
-    #btnCopiar {
-      background: #fffdf9;
-      color: var(--crimson);
-      border-color: rgba(168, 50, 56, 0.35);
-    }
-
-    #btnCopiar:hover { background: #fdf3f3; }
-
-    .status {
-      min-height: 1.2rem;
-      margin-top: 0.5rem;
-      font-size: 0.84rem;
+    .secondary-btn {
+      background: #eef6f1;
       color: var(--pine);
+      border: 1px solid rgba(31, 92, 67, 0.25);
+      font-size: 0.9rem;
+      padding: 0.7rem;
     }
+
+    .error { min-height: 1.2rem; margin-top: 0.65rem; font-size: 0.88rem; color: var(--crimson); font-weight: 600; }
+
+    .result-box {
+      display: none;
+      margin-top: 1.15rem;
+      padding: 1.15rem 1rem;
+      border-radius: 14px;
+      background: #eef6f1;
+      border: 2px dashed var(--pine);
+    }
+
+    .result-box.is-visible { display: block; }
+    .result-label { font-size: 0.85rem; color: var(--muted); margin-bottom: 0.3rem; }
+    .result-name { font-size: 1.7rem; font-weight: 800; color: var(--pine); }
+
+    .links-box {
+      display: none;
+      margin-top: 1rem;
+      text-align: left;
+      font-size: 0.82rem;
+      background: #f8f6f0;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 0.8rem;
+      word-break: break-all;
+    }
+
+    .links-box.is-visible { display: block; }
+    .links-box p { margin: 0.45rem 0; }
   </style>
 </head>
 <body>
   <main class="card">
-    <h1>Sorteo navideño · 6 personas</h1>
-    <p class="note">Edita los nombres si quieres, ejecuta una sola vez y pega el mensaje en WhatsApp.</p>
+    <div class="icons">❄️🎄❄️</div>
+    <h1>Intercambio Navideño</h1>
+    <p id="subtitle" class="subtitle">Escribe tu nombre para girar la tómbola y descubrir a quién te tocó.</p>
 
-    <label for="names">Participantes (uno por línea):</label>
-    <textarea id="names">Ana
-Luis
-Sofía
-Carlos
-Valeria
-Diego</textarea>
-
-    <div class="row">
-      <button id="btnSortear" type="button">Realizar sorteo</button>
-      <button id="btnCopiar" type="button">Copiar mensaje WhatsApp</button>
+    <div id="participantView">
+      <input id="nombreInput" type="text" placeholder="TU NOMBRE..." autocomplete="off" />
+      <button id="btnGirar" type="button">Girar tómbola</button>
+      <div id="errorMsg" class="error"></div>
+      <div id="resultBox" class="result-box">
+        <div id="resultLabel" class="result-label">Te toca regalarle a:</div>
+        <div id="resultName" class="result-name">---</div>
+      </div>
     </div>
 
-    <div id="status" class="status"></div>
-    <div id="winnerBanner" class="winner-banner"></div>
-
-    <textarea id="output" readonly placeholder="Aquí aparecerá el resultado y su hash..."></textarea>
+    <button id="btnGenerarLinks" class="secondary-btn" type="button">
+      Generar enlaces secretos (sin verlos)
+    </button>
+    <div id="linksBox" class="links-box"></div>
   </main>
 
   <script>
-    function randomSeedHex(bytesLen = 8) {
-      const bytes = new Uint8Array(bytesLen);
-      crypto.getRandomValues(bytes);
-      return [...bytes].map(b => b.toString(16).padStart(2, "0")).join("");
+    const PARTICIPANTES = ["Sara", "Sofía", "Laura", "Eliam", "Rous", "Ana"];
+
+    function normalizar(texto) {
+      return texto.trim().toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
     }
 
-    function shuffleCrypto(arr) {
-      const copy = [...arr];
-      for (let i = copy.length - 1; i > 0; i--) {
-        const buf = new Uint32Array(1);
-        crypto.getRandomValues(buf);
-        const j = buf[0] % (i + 1);
-        [copy[i], copy[j]] = [copy[j], copy[i]];
+    function randomInt(max) {
+      const buf = new Uint32Array(1);
+      crypto.getRandomValues(buf);
+      return buf[0] % max;
+    }
+
+    // Genera un derangement (nadie se saca a sí mismo)
+    function generarAsignacionesAleatorias(lista) {
+      const receptores = [...lista];
+      let valido = false;
+
+      while (!valido) {
+        for (let i = receptores.length - 1; i > 0; i--) {
+          const j = randomInt(i + 1);
+          [receptores[i], receptores[j]] = [receptores[j], receptores[i]];
+        }
+        valido = lista.every((persona, idx) => persona !== receptores[idx]);
       }
-      return copy;
+
+      const mapa = {};
+      lista.forEach((persona, idx) => {
+        mapa[normalizar(persona)] = receptores[idx];
+      });
+      return mapa;
     }
 
-    async function sha256Hex(text) {
-      if (window.crypto && window.crypto.subtle) {
-        const data = new TextEncoder().encode(text);
-        const digest = await crypto.subtle.digest("SHA-256", data);
-        return [...new Uint8Array(digest)]
-          .map(b => b.toString(16).padStart(2, "0"))
-          .join("");
+    function codificarToken(obj) {
+      const json = JSON.stringify(obj);
+      const bytes = new TextEncoder().encode(json);
+      let bin = "";
+      bytes.forEach(b => (bin += String.fromCharCode(b)));
+      return btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+    }
+
+    function decodificarToken(token) {
+      const b64 = token.replace(/-/g, "+").replace(/_/g, "/");
+      const bin = atob(b64);
+      const bytes = Uint8Array.from(bin, c => c.charCodeAt(0));
+      return JSON.parse(new TextDecoder().decode(bytes));
+    }
+
+    const params = new URLSearchParams(window.location.search);
+    const tokenParam = params.get("t");
+
+    const input = document.getElementById("nombreInput");
+    const btnGirar = document.getElementById("btnGirar");
+    const errorMsg = document.getElementById("errorMsg");
+    const resultBox = document.getElementById("resultBox");
+    const resultLabel = document.getElementById("resultLabel");
+    const resultName = document.getElementById("resultName");
+    const btnGenerarLinks = document.getElementById("btnGenerarLinks");
+    const linksBox = document.getElementById("linksBox");
+
+    let asignacionFija = null;
+    if (tokenParam) {
+      try {
+        asignacionFija = decodificarToken(tokenParam);
+      } catch {
+        errorMsg.textContent = "Enlace inválido.";
       }
-      return "NO_DISPONIBLE_EN_FILE_USAR_GITHUB_PAGES";
     }
 
-    document.getElementById("btnSortear").addEventListener("click", async () => {
-      const participantes = document.getElementById("names").value
-        .split("\n")
-        .map(s => s.trim())
-        .filter(Boolean);
+    btnGirar.addEventListener("click", () => {
+      const clave = normalizar(input.value);
+      errorMsg.textContent = "";
 
-      if (participantes.length < 2) {
-        document.getElementById("status").textContent = "Escribe al menos 2 participantes.";
+      if (!clave) {
+        errorMsg.textContent = "Por favor escribe tu nombre.";
         return;
       }
 
-      const orden = shuffleCrypto(participantes);
-      const ganador = orden[0];
-      const timestamp = new Date().toISOString();
-      const semilla = randomSeedHex(8);
+      let asignado = null;
+      if (asignacionFija && asignacionFija.de && asignacionFija.para) {
+        if (normalizar(asignacionFija.de) !== clave) {
+          errorMsg.textContent = "Este enlace corresponde a otra persona del intercambio.";
+          return;
+        }
+        asignado = asignacionFija.para;
+      } else {
+        const existe = PARTICIPANTES.some(p => normalizar(p) === clave);
+        if (!existe) {
+          errorMsg.textContent = "Nombre no encontrado. Usa Sara, Sofía, Laura, Eliam, Rous o Ana.";
+          return;
+        }
+        const mapaTemp = generarAsignacionesAleatorias(PARTICIPANTES);
+        asignado = mapaTemp[clave];
+      }
 
-      const payloadCanonico = JSON.stringify({
-        participantes,
-        orden,
-        timestamp,
-        semilla
-      });
+      btnGirar.disabled = true;
+      resultBox.classList.add("is-visible");
+      resultLabel.textContent = "Girando la tómbola...";
 
-      const hash = await sha256Hex(payloadCanonico);
-
-      const mensajeWhatsApp = [
-        "*RESULTADO DEL SORTEO*",
-        `Ganador: *${ganador}*`,
-        `Orden: ${orden.join(" -> ")}`,
-        `Fecha (UTC): ${timestamp}`,
-        `Semilla: ${semilla}`,
-        `SHA-256: \`${hash}\``
-      ].join("\n");
-
-      document.getElementById("output").value = mensajeWhatsApp;
-
-      const banner = document.getElementById("winnerBanner");
-      banner.textContent = `Ganador del sorteo: ${ganador}`;
-      banner.classList.add("is-visible");
-
-      document.getElementById("status").textContent =
-        hash.startsWith("NO_DISPONIBLE")
-          ? "Aviso: en file:// no hay SHA-256; súbelo a GitHub Pages para el hash real."
-          : "Sorteo generado con SHA-256 listo para copiar.";
+      let vueltas = 0;
+      const intervalo = setInterval(() => {
+        resultName.textContent = PARTICIPANTES[randomInt(PARTICIPANTES.length)];
+        vueltas++;
+        if (vueltas >= 18) {
+          clearInterval(intervalo);
+          resultLabel.textContent = "Te toca regalarle a:";
+          resultName.textContent = asignado;
+          btnGirar.disabled = false;
+        }
+      }, 90);
     });
 
-    document.getElementById("btnCopiar").addEventListener("click", async () => {
-      const out = document.getElementById("output");
-      const status = document.getElementById("status");
-      if (!out.value) {
-        status.textContent = "Primero realiza el sorteo para generar el mensaje.";
-        return;
-      }
-      await navigator.clipboard.writeText(out.value);
-      status.textContent = "Mensaje copiado para WhatsApp.";
+    btnGenerarLinks.addEventListener("click", () => {
+      const mapa = generarAsignacionesAleatorias(PARTICIPANTES);
+      const baseUrl = `${window.location.origin}${window.location.pathname}`;
+
+      linksBox.innerHTML = PARTICIPANTES.map(persona => {
+        const token = codificarToken({ de: persona, para: mapa[normalizar(persona)] });
+        const url = `${baseUrl}?t=${encodeURIComponent(token)}`;
+        return `<p><strong>${persona}:</strong> <a href="${url}" target="_blank" rel="noopener">Abrir link</a></p>`;
+      }).join("");
+
+      linksBox.classList.add("is-visible");
     });
   </script>
 </body>
