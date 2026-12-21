@@ -1,0 +1,149 @@
+<style>
+    :root {
+      --bg: #f6f4ef;
+      --card: #fffdf9;
+      --ink: #1e2923;
+      --muted: #5c6b62;
+      --pine: #1f5c43;
+      --pine-dark: #164431;
+      --crimson: #a83238;
+      --gold: #c99a3e;
+      --border: #e4dccb;
+      --winner-bg: #eef6f1;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      font-family: system-ui, -apple-system, sans-serif;
+      background:
+        radial-gradient(circle at top right, rgba(201, 154, 62, 0.14), transparent 36%),
+        radial-gradient(circle at top left, rgba(31, 92, 67, 0.11), transparent 40%),
+        var(--bg);
+      color: var(--ink);
+      margin: 0;
+      padding: 2rem 1rem;
+    }
+
+    .card {
+      position: relative;
+      max-width: 640px;
+      margin: 0 auto;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 1.75rem 1.5rem;
+      box-shadow: 0 12px 32px rgba(22, 68, 49, 0.08);
+      overflow: hidden;
+    }
+
+    /* Cinta superior sutil */
+    .card::before {
+      content: "";
+      position: absolute;
+      inset: 0 0 auto 0;
+      height: 5px;
+      background: linear-gradient(90deg, var(--pine), var(--gold), var(--crimson), var(--gold), var(--pine));
+    }
+
+    h1 {
+      margin: 0.25rem 0 0.35rem;
+      font-size: 1.45rem;
+      letter-spacing: -0.01em;
+      color: var(--pine-dark);
+    }
+
+    .note {
+      color: var(--muted);
+      font-size: 0.9rem;
+      margin: 0 0 1.1rem;
+    }
+
+    label {
+      display: block;
+      font-size: 0.9rem;
+      font-weight: 600;
+      color: var(--pine-dark);
+    }
+
+    textarea {
+      width: 100%;
+      min-height: 145px;
+      margin-top: 0.5rem;
+      padding: 0.8rem 0.9rem;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: #fcfbf7;
+      color: var(--ink);
+      font-size: 0.92rem;
+      line-height: 1.45;
+      resize: vertical;
+    }
+
+    textarea:focus {
+      outline: 2px solid rgba(201, 154, 62, 0.45);
+      border-color: var(--gold);
+    }
+
+    #output {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.84rem;
+      background: #f8f6f0;
+    }
+
+    .winner-banner {
+      display: none;
+      margin-top: 1rem;
+      padding: 0.75rem 1rem;
+      border-radius: 10px;
+      background: var(--winner-bg);
+      border: 1px solid rgba(31, 92, 67, 0.22);
+      border-left: 4px solid var(--gold);
+      color: var(--pine-dark);
+      font-weight: 600;
+    }
+
+    .winner-banner.is-visible { display: block; }
+
+    .row {
+      display: flex;
+      gap: 0.6rem;
+      flex-wrap: wrap;
+      margin-top: 0.85rem;
+    }
+
+    button {
+      flex: 1 1 180px;
+      padding: 0.7rem 1rem;
+      border-radius: 10px;
+      border: 1px solid transparent;
+      font-weight: 600;
+      font-size: 0.92rem;
+      cursor: pointer;
+      transition: transform 0.12s ease, background-color 0.15s ease;
+    }
+
+    button:active { transform: scale(0.99); }
+
+    #btnSortear {
+      background: var(--pine);
+      color: #fffdf9;
+    }
+
+    #btnSortear:hover { background: var(--pine-dark); }
+
+    #btnCopiar {
+      background: #fffdf9;
+      color: var(--crimson);
+      border-color: rgba(168, 50, 56, 0.35);
+    }
+
+    #btnCopiar:hover { background: #fdf3f3; }
+
+    .status {
+      min-height: 1.2rem;
+      margin-top: 0.5rem;
+      font-size: 0.84rem;
+      color: var(--pine);
+    }
+  </style>
