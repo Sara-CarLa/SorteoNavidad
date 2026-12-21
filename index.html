@@ -1,4 +1,10 @@
-<style>
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Sorteo navideño · 6 personas</title>
+  <style>
     :root {
       --bg: #f6f4ef;
       --card: #fffdf9;
@@ -23,6 +29,7 @@
       color: var(--ink);
       margin: 0;
       padding: 2rem 1rem;
+      min-height: 100vh;
     }
 
     .card {
@@ -37,7 +44,6 @@
       overflow: hidden;
     }
 
-    /* Cinta superior sutil */
     .card::before {
       content: "";
       position: absolute;
@@ -147,3 +153,116 @@
       color: var(--pine);
     }
   </style>
+</head>
+<body>
+  <main class="card">
+    <h1>Sorteo navideño · 6 personas</h1>
+    <p class="note">Edita los nombres si quieres, ejecuta una sola vez y pega el mensaje en WhatsApp.</p>
+
+    <label for="names">Participantes (uno por línea):</label>
+    <textarea id="names">Ana
+Luis
+Sofía
+Carlos
+Valeria
+Diego</textarea>
+
+    <div class="row">
+      <button id="btnSortear" type="button">Realizar sorteo</button>
+      <button id="btnCopiar" type="button">Copiar mensaje WhatsApp</button>
+    </div>
+
+    <div id="status" class="status"></div>
+    <div id="winnerBanner" class="winner-banner"></div>
+
+    <textarea id="output" readonly placeholder="Aquí aparecerá el resultado y su hash..."></textarea>
+  </main>
+
+  <script>
+    function randomSeedHex(bytesLen = 8) {
+      const bytes = new Uint8Array(bytesLen);
+      crypto.getRandomValues(bytes);
+      return [...bytes].map(b => b.toString(16).padStart(2, "0")).join("");
+    }
+
+    function shuffleCrypto(arr) {
+      const copy = [...arr];
+      for (let i = copy.length - 1; i > 0; i--) {
+        const buf = new Uint32Array(1);
+        crypto.getRandomValues(buf);
+        const j = buf[0] % (i + 1);
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    }
+
+    async function sha256Hex(text) {
+      if (window.crypto && window.crypto.subtle) {
+        const data = new TextEncoder().encode(text);
+        const digest = await crypto.subtle.digest("SHA-256", data);
+        return [...new Uint8Array(digest)]
+          .map(b => b.toString(16).padStart(2, "0"))
+          .join("");
+      }
+      return "NO_DISPONIBLE_EN_FILE_USAR_GITHUB_PAGES";
+    }
+
+    document.getElementById("btnSortear").addEventListener("click", async () => {
+      const participantes = document.getElementById("names").value
+        .split("\n")
+        .map(s => s.trim())
+        .filter(Boolean);
+
+      if (participantes.length < 2) {
+        document.getElementById("status").textContent = "Escribe al menos 2 participantes.";
+        return;
+      }
+
+      const orden = shuffleCrypto(participantes);
+      const ganador = orden[0];
+      const timestamp = new Date().toISOString();
+      const semilla = randomSeedHex(8);
+
+      const payloadCanonico = JSON.stringify({
+        participantes,
+        orden,
+        timestamp,
+        semilla
+      });
+
+      const hash = await sha256Hex(payloadCanonico);
+
+      const mensajeWhatsApp = [
+        "*RESULTADO DEL SORTEO*",
+        `Ganador: *${ganador}*`,
+        `Orden: ${orden.join(" -> ")}`,
+        `Fecha (UTC): ${timestamp}`,
+        `Semilla: ${semilla}`,
+        `SHA-256: \`${hash}\``
+      ].join("\n");
+
+      document.getElementById("output").value = mensajeWhatsApp;
+
+      const banner = document.getElementById("winnerBanner");
+      banner.textContent = `Ganador del sorteo: ${ganador}`;
+      banner.classList.add("is-visible");
+
+      document.getElementById("status").textContent =
+        hash.startsWith("NO_DISPONIBLE")
+          ? "Aviso: en file:// no hay SHA-256; súbelo a GitHub Pages para el hash real."
+          : "Sorteo generado con SHA-256 listo para copiar.";
+    });
+
+    document.getElementById("btnCopiar").addEventListener("click", async () => {
+      const out = document.getElementById("output");
+      const status = document.getElementById("status");
+      if (!out.value) {
+        status.textContent = "Primero realiza el sorteo para generar el mensaje.";
+        return;
+      }
+      await navigator.clipboard.writeText(out.value);
+      status.textContent = "Mensaje copiado para WhatsApp.";
+    });
+  </script>
+</body>
+</html>
